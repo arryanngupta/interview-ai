@@ -8,7 +8,11 @@ const tokenBlacklistModel = require("../models/blacklist.model")
  * only keeps the cookie when it is marked secure + sameSite "none".
  * Locally both are on http://localhost, where "lax" over plain http is correct.
  */
-const isProduction = process.env.NODE_ENV === "production"
+/**
+ * Render sets RENDER=true on every service, so the cookie gets the right
+ * cross-domain flags even when NODE_ENV was left at its default.
+ */
+const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER)
 
 const cookieOptions = {
     httpOnly: true,

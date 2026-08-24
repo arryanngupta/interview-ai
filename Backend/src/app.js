@@ -6,8 +6,23 @@ const app = express()
 
 app.use(express.json())
 app.use(cookieParser())
+/**
+ * Allow the local dev server plus the deployed frontend. CLIENT_URL can add
+ * another origin without a code change, but the deployed URL is listed here
+ * so the app works even if that variable is unset or stale.
+ */
+const allowedOrigins = [
+    process.env.CLIENT_URL,
+    "http://localhost:5173",
+    "https://interview-ai-5-t2r3.onrender.com"
+].filter(Boolean)
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+        /* requests with no origin are curl/server-to-server, not browsers */
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
+        callback(new Error(`Origin ${origin} is not allowed by CORS`))
+    },
     credentials: true
 }))
 
