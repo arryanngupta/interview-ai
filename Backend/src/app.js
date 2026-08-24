@@ -7,7 +7,7 @@ const app = express()
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true
 }))
 
@@ -20,6 +20,14 @@ const interviewRouter = require("./routes/interview.routes")
 app.use("/api/auth", authRouter)
 app.use("/api/interview", interviewRouter)
 
+
+/* central error handler — must stay after the routes */
+app.use((err, req, res, next) => {
+    console.error("SERVER ERROR:", err)
+    res.status(err.status || err.statusCode || 500).json({
+        message: err.message || "Something went wrong. Please try again."
+    })
+})
 
 
 module.exports = app

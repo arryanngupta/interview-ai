@@ -10,18 +10,37 @@ const interviewReportModel = require("../models/interviewReport.model")
  */
 async function generateInterViewReportController(req, res) {
 
-    const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
     const { selfDescription, jobDescription } = req.body
 
+    if (!jobDescription || !jobDescription.trim()) {
+        return res.status(400).json({
+            message: "Job description is required."
+        })
+    }
+
+    /* the resume is optional — the UI allows a self description instead */
+    let resumeText = ""
+
+    if (req.file) {
+        const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
+        resumeText = resumeContent.text || ""
+    }
+
+    if (!resumeText.trim() && !(selfDescription || "").trim()) {
+        return res.status(400).json({
+            message: "Please upload a resume or write a short self description."
+        })
+    }
+
     const interViewReportByAi = await generateInterviewReport({
-        resume: resumeContent.text,
+        resume: resumeText,
         selfDescription,
         jobDescription
     })
 
     const interviewReport = await interviewReportModel.create({
         user: req.user.id,
-        resume: resumeContent.text,
+        resume: resumeText,
         selfDescription,
         jobDescription,
         ...interViewReportByAi
